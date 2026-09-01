@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   isDeckFeature,
   commonName,
+  longName,
   largestPolygon,
   framingPolygons,
   framingBbox,
@@ -59,6 +60,15 @@ test('isDeckFeature: inhabited dependency in, uninhabited dependency out', () =>
 test('commonName: curated override wins, else NE NAME', () => {
   assert.equal(commonName({ ADM0_A3: 'COD', NAME: 'Dem. Rep. Congo' }), 'DR Congo');
   assert.equal(commonName({ ADM0_A3: 'FRA', NAME: 'France' }), 'France');
+});
+
+// --- formal name ---------------------------------------------------------
+test('longName: curated override wins, else NE NAME_LONG', () => {
+  assert.equal(
+    longName({ ADM0_A3: 'SWZ', NAME_LONG: 'Swaziland' }),
+    'Kingdom of Eswatini',
+  );
+  assert.equal(longName({ ADM0_A3: 'FRA', NAME_LONG: 'France' }), 'France');
 });
 
 // --- mainland selection & bbox -----------------------------------------------

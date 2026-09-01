@@ -17,8 +17,9 @@ export const SUPPLEMENT_CODES = ['TUV'];
 // reveal screen. This is the small curated table (~15-25 entries) that fixes
 // those to natural forms. Keyed by ADM0_A3 (stable; NAME strings are not).
 //
-// Formal/long name on the reveal's second line comes from NE `NAME_LONG`
-// unchanged — this table only touches the primary common name.
+// Formal/long name on the reveal's second line comes from NE `NAME_LONG`,
+// fixed up by LONG_NAME_OVERRIDES below — this table only touches the primary
+// common name.
 export const COMMON_NAME_OVERRIDES = {
   COD: 'DR Congo',
   SAH: 'Western Sahara',
@@ -44,6 +45,18 @@ export const COMMON_NAME_OVERRIDES = {
   ATG: 'Antigua & Barbuda',
   SGS: 'South Georgia & the Sandwich Islands',
   SPM: 'Saint Pierre & Miquelon',
+  SWZ: 'Eswatini',
+  MKD: 'North Macedonia',
+  TUR: 'Türkiye',
+};
+
+// Curated formal-name overrides, applied over NE `NAME_LONG` by ADM0_A3.
+// The pinned NE release predates some official renamings, so a few long names
+// are stale in the source.
+export const LONG_NAME_OVERRIDES = {
+  SWZ: 'Kingdom of Eswatini',
+  MKD: 'Republic of North Macedonia',
+  TUR: 'Republic of Türkiye',
 };
 
 // Feature TYPEs that ride into the Deck unconditionally. Contested

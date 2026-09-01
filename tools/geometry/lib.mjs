@@ -12,6 +12,7 @@ import {
 import {
   COMMON_NAME_OVERRIDES,
   INCLUDED_TYPES,
+  LONG_NAME_OVERRIDES,
   PALESTINE_PROBES,
   SUPPLEMENT_CODES,
 } from './overrides.mjs';
@@ -40,6 +41,11 @@ export function isDeckFeature(props) {
 // Common name: NE `NAME`, with the curated override table applied by ADM0_A3.
 export function commonName(props, overrides = COMMON_NAME_OVERRIDES) {
   return overrides[props.ADM0_A3] ?? props.NAME;
+}
+
+// Formal name: NE `NAME_LONG`, with the curated override table applied by ADM0_A3.
+export function longName(props, overrides = LONG_NAME_OVERRIDES) {
+  return overrides[props.ADM0_A3] ?? props.NAME_LONG;
 }
 
 // The individual polygons of a (Multi)Polygon feature, each wrapped as its own
@@ -130,7 +136,7 @@ export function buildEntity(feature, path) {
   const p = feature.properties;
   return {
     name: commonName(p),
-    name_long: p.NAME_LONG,
+    name_long: longName(p),
     d: path(feature),
     bbox: framingBbox(feature.geometry),
     labelrank: p.LABELRANK,
