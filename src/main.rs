@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+mod clock;
 mod deck;
 mod home;
 mod map;
@@ -120,13 +121,15 @@ fn App() -> Element {
     }
 }
 
-/// Provide the Deck and Store to every screen via context, then mount the router.
-/// Context is provided above [`Router`] so the route components resolve it with
-/// [`use_context`]; both handles (an `Rc` and a path) are cheap to share.
+/// Provide the Deck, Store and the reactive local date to every screen via
+/// context, then mount the router. Context is provided above [`Router`] so the
+/// route components resolve it with [`use_context`]; both handles (an `Rc` and a
+/// path) are cheap to share.
 #[component]
 fn AppRouter(deck: SharedDeck, store: Store) -> Element {
     use_context_provider(|| deck);
     use_context_provider(|| store);
+    clock::use_today_provider();
     rsx! { Router::<Route> {} }
 }
 

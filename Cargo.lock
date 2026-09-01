@@ -7015,6 +7015,7 @@ dependencies = [
  "dioxus",
  "fsrs",
  "getrandom 0.4.3",
+ "gloo-timers",
  "jiff",
  "objc2",
  "objc2-foundation",
@@ -7023,6 +7024,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "tracing-subscriber",
  "web-sys",
 ]

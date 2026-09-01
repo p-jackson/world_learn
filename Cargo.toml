@@ -50,6 +50,10 @@ sentry = { version = "0.49", default-features = false, features = [
 ] }
 sentry-tracing = "0.49"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Timer driver behind `clock::use_today_provider`'s poll. Native builds already
+# run on dioxus-desktop's tokio runtime with the time driver enabled; wasm has no
+# such driver and uses `gloo-timers` instead (see the wasm32 section below).
+tokio = { version = "1", features = ["time"] }
 
 # Web target extras. `dx serve --web` compiles to wasm32; two transitive deps need
 # browser-specific backends there (native/iOS builds pull neither):
@@ -58,8 +62,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 #     `.cargo/config.toml`. Both are required to link.
 #   - jiff: `Zoned::now()` (via `session::today_local`) panics on wasm without the
 #     `js` feature, which reads the clock through `js-sys`.
+# `gloo-timers` is the wasm half of `clock`'s poll: a `setTimeout`-backed future,
+# since there is no tokio timer driver on this target.
 [target.wasm32-unknown-unknown.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
+gloo-timers = { version = "0.3", features = ["futures"] }
 jiff = { version = "0.2", features = ["js"] }
 
 # Stricter-than-default lint gate. CI runs clippy with `-D warnings`, so every

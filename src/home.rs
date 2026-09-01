@@ -4,32 +4,35 @@
 //! below it.
 //!
 //! Counts come from [`session::counts`] over the persisted store and today's date;
-//! the Deck and Store are read from context (provided at the app root). When
-//! nothing is due the tiles read 0/0 and Start is simply absent — no special
-//! re-entry screen. The route re-mounts on every navigation back, so the counts
-//! always reflect the store as it stands.
+//! the Deck, Store and the reactive date are read from context (provided at the
+//! app root). When nothing is due the tiles read 0/0 and Start is simply absent —
+//! no special re-entry screen. The route re-mounts on every navigation back, and
+//! the counts are a memo over [`clock::use_today`], so they also re-derive when
+//! the local day rolls over under a Home left open (or backgrounded) overnight.
 
 use dioxus::prelude::*;
 
+use crate::clock;
 use crate::session::{self, SessionCounts};
 use crate::ui::{log_and_display, use_app_context, Failure};
 use crate::Route;
 
-/// The Home route. Derives the launch counts once at mount; a store-load failure
-/// surfaces rather than silently showing 0/0.
+/// The Home route. Derives the launch counts from the store and the current local
+/// date, re-deriving on a day rollover; a store-load failure surfaces rather than
+/// silently showing 0/0.
 #[component]
 pub fn Home() -> Element {
     let (deck, store) = use_app_context();
+    let today = clock::use_today();
 
-    let counts = use_hook(move || {
-        let today = session::today_local();
+    let counts = use_memo(move || {
         store
             .load()
-            .map(|state| session::counts(&state, &deck, today))
+            .map(|state| session::counts(&state, &deck, today()))
             .map_err(|e| log_and_display(&e))
     });
 
-    match counts {
+    match counts() {
         Err(err) => rsx! { Failure { message: format!("Failed to load: {err}") } },
         Ok(counts) => rsx! { HomeView { counts } },
     }
