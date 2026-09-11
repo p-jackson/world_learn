@@ -150,6 +150,39 @@ test('projectBounds: y is flipped (y = -lat)', () => {
   assert.deepEqual(projectBounds([[10, 20], [30, 40]]), [10, -40, 30, -20]);
 });
 
+test('projectBounds: an inverted (antimeridian) bound is unwrapped past +180', () => {
+  // d3 hands back maxLon < minLon for a feature whose short extent crosses ±180°.
+  // The asset's x axis is continuous, so maxx runs east past the seam — the map
+  // renders that part from a wrap copy.
+  assert.deepEqual(projectBounds([[170, -4], [-160, 1]]), [170, -1, 200, 4]);
+});
+
+test('framingBbox: an antimeridian archipelago spans the seam, not the globe', () => {
+  // Islands either side of ±180° (Kiribati shape): the frame is the 30° arc
+  // across the seam, never the 330° arc the other way round the world.
+  const geom = {
+    type: 'MultiPolygon',
+    coordinates: [square(175, 0, 2).coordinates, square(-155, 0, 2).coordinates],
+  };
+  const [minx, , maxx] = framingBbox(geom);
+  assert.ok(minx < maxx, `bbox not inverted (${minx}..${maxx})`);
+  assert.ok(maxx - minx < 40, `spans the seam, not the globe (${maxx - minx})`);
+  const midx = (minx + maxx) / 2;
+  assert.ok(midx > 180, `frame centre sits past the seam, not near lon 0 (${midx})`);
+});
+
+test('framingCentroid: an antimeridian feature keeps its centroid inside the bbox', () => {
+  // The pin has to land in the framed window; a centroid left at its −163°
+  // wrapped value would sit a whole period outside it.
+  const geom = {
+    type: 'MultiPolygon',
+    coordinates: [square(175, 0, 2).coordinates, square(-155, 0, 2).coordinates],
+  };
+  const [minx, , maxx] = framingBbox(geom);
+  const [x] = framingCentroid(geom);
+  assert.ok(x >= minx && x <= maxx, `centroid ${x} inside ${minx}..${maxx}`);
+});
+
 test('framingCentroid: projected & inside the mainland part', () => {
   const geom = {
     type: 'MultiPolygon',
@@ -337,6 +370,33 @@ test('antimeridian entities are cut, not globe-wrapped (mainland bbox stays loca
     assert.ok(minx < maxx, `${a3} bbox not inverted`);
     assert.ok(maxx - minx < 180, `${a3} mainland span ${maxx - minx} stays local, not globe-wrapped`);
   }
+});
+
+test('every bbox runs on a continuous x axis, with its centroid inside', { skip: !existsSync(ASSET) }, async () => {
+  // The framing contract `src/map.rs` reads: x is continuous (minx ≤ maxx, so
+  // the midpoint is the real frame centre) and the pin's centroid lies in the
+  // window. An inverted box put Kiribati off West Africa.
+  const asset = JSON.parse(await readFile(ASSET, 'utf8'));
+  for (const [a3, { bbox, centroid }] of Object.entries(asset)) {
+    const [minx, miny, maxx, maxy] = bbox;
+    assert.ok(minx <= maxx, `${a3} bbox x not inverted (${minx}..${maxx})`);
+    assert.ok(miny <= maxy, `${a3} bbox y not inverted (${miny}..${maxy})`);
+    const [cx, cy] = centroid;
+    assert.ok(cx >= minx && cx <= maxx, `${a3} centroid x ${cx} in ${minx}..${maxx}`);
+    assert.ok(cy >= miny && cy <= maxy, `${a3} centroid y ${cy} in ${miny}..${maxy}`);
+  }
+});
+
+test('Kiribati frames across the antimeridian, not off West Africa', { skip: !existsSync(ASSET) }, async () => {
+  // The only entity whose framing islands straddle ±180°: the Gilberts (≈173°E)
+  // and the Line Islands (≈157°W = 203°). Its frame centre belongs in the
+  // Pacific, past the seam — d3's inverted bounds put it at ≈ 8°E, beside
+  // São Tomé.
+  const asset = JSON.parse(await readFile(ASSET, 'utf8'));
+  const [minx, , maxx] = asset.KIR.bbox;
+  assert.ok(minx > 170 && maxx > 180, `spans the seam (${minx}..${maxx})`);
+  const midx = (minx + maxx) / 2;
+  assert.ok(midx > 180 && midx < 210, `frame centre in the Pacific (${midx})`);
 });
 
 test('archipelago nations frame across the whole chain, not one island (Indonesia)', { skip: !existsSync(ASSET) }, async () => {

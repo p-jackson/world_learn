@@ -39,13 +39,18 @@ pub struct Entity {
     pub name_long: String,
     /// SVG path in projected coordinates, rendered by the map component.
     pub d: String,
-    /// `[minx, miny, maxx, maxy]` in projected coordinates; drives framing.
+    /// `[minx, miny, maxx, maxy]` in projected coordinates; drives framing. The
+    /// x axis is continuous rather than clamped to ±180: an Entity straddling
+    /// the antimeridian has `maxx > 180` (Kiribati reaches 202.82), so the
+    /// midpoint is always its true frame centre. The map renders the far side
+    /// from a `+360°` wrap copy.
     pub bbox: [f64; 4],
     /// NE label-prominence signal, lower = more prominent — primary sort key.
     pub labelrank: u32,
     /// NE population estimate — sort tiebreak.
     pub pop_est: u64,
-    /// `[x, y]` in projected coordinates; the reveal drops its pin here.
+    /// `[x, y]` in projected coordinates, on [`Self::bbox`]'s continuous x axis
+    /// and inside it; the reveal drops its pin here.
     pub centroid: [f64; 2],
 }
 

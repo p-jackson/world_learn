@@ -509,6 +509,26 @@ mod tests {
     }
 
     #[test]
+    fn real_deck_frames_kiribati_across_the_antimeridian() {
+        // Kiribati's framing islands straddle ±180° (Gilberts ≈ 173°E, Line
+        // Islands ≈ 157°W). The asset's continuous x axis carries it past the
+        // seam, so the frame centres in the Pacific and the pin lands in the
+        // window — an antimeridian-inverted bbox framed the midpoint of the
+        // other arc, dropping the window in the Gulf of Guinea off West Africa.
+        let deck = Deck::load().unwrap();
+        let card = deck.get("KIR").unwrap();
+        let frame = Frame::for_bbox(card.entity.bbox);
+        let [min_x, _, width, _] = parse_view_box(&frame.view_box());
+        let cx = min_x + width / 2.0;
+        assert!((180.0..210.0).contains(&cx), "centre in the Pacific ({cx})");
+        let pin_x = frame.correct_x(card.entity.centroid[0]);
+        assert!(
+            (min_x..min_x + width).contains(&pin_x),
+            "pin inside the framed window ({pin_x})"
+        );
+    }
+
+    #[test]
     fn real_deck_frames_russia_regionally_not_globally() {
         // A rejected multiplier-based framing blew Russia's frame out to ≈ 264° (a
         // near-global horizontal squish). The additive margin keeps it a regional

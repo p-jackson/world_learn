@@ -112,10 +112,31 @@ function framingGeometry(geometry) {
     : { type: 'MultiPolygon', coordinates: polygons.map((p) => p.coordinates) };
 }
 
+// d3's geoBounds is antimeridian-aware: a feature whose shorter longitudinal
+// extent crosses ±180° comes back *inverted*, maxLon < minLon. The asset's x
+// axis is continuous instead, running east past +180 (Kiribati: 172.97 → 202.82)
+// — the map draws ∓360° wrap copies either side, so the part beyond the seam is
+// rendered from a copy. Left inverted, the box frames the midpoint of the other
+// arc: Kiribati centred on the Gulf of Guinea, off West Africa.
+const WRAP_PERIOD = 360;
+
+// Whether geoBounds output wraps the antimeridian.
+const wrapsAntimeridian = ([[minLon], [maxLon]]) => maxLon < minLon;
+
+// Lift a longitude into the continuous frame of `bounds`, which for a wrapping
+// feature runs from its minLon east past +180. A no-op unless the feature wraps,
+// so a normal one can never be nudged a period out by rounding noise.
+function unwrapLon(lon, bounds) {
+  return wrapsAntimeridian(bounds) && lon < bounds[0][0] ? lon + WRAP_PERIOD : lon;
+}
+
 // Project geoBounds output ([[minLon,minLat],[maxLon,maxLat]]) into the asset's
-// coordinate space: [minx, miny, maxx, maxy] with y flipped (y = -lat), rounded.
-export function projectBounds([[minLon, minLat], [maxLon, maxLat]]) {
-  return [round2(minLon), round2(-maxLat), round2(maxLon), round2(-minLat)];
+// coordinate space: [minx, miny, maxx, maxy] with y flipped (y = -lat), the x
+// axis made continuous (minx ≤ maxx always), rounded.
+export function projectBounds(bounds) {
+  const [[minLon, minLat], [, maxLat]] = bounds;
+  const maxx = unwrapLon(bounds[1][0], bounds);
+  return [round2(minLon), round2(-maxLat), round2(maxx), round2(-minLat)];
 }
 
 // Framing bbox (the mainland, or an archipelago's major islands) in
@@ -125,10 +146,13 @@ export function framingBbox(geometry) {
 }
 
 // Framing centroid, projected ([lon, -lat]) and rounded — so a dropped pin
-// lands inside the framed region, not pulled offshore by overseas parts.
+// lands inside the framed region, not pulled offshore by overseas parts. Lifted
+// into the same continuous x axis as the bbox, so the pin stays inside the
+// window for an antimeridian-spanning feature too.
 export function framingCentroid(geometry) {
-  const [lon, lat] = geoCentroid(framingGeometry(geometry));
-  return [round2(lon), round2(-lat)];
+  const framing = framingGeometry(geometry);
+  const [lon, lat] = geoCentroid(framing);
+  return [round2(unwrapLon(lon, geoBounds(framing))), round2(-lat)];
 }
 
 // One asset entry for a feature.
