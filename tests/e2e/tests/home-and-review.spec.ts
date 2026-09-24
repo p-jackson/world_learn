@@ -1,5 +1,6 @@
 import { test, expect } from '../helpers/fixtures';
 
+import { mapPin } from '../helpers/map';
 import { dueState, seed, statValue } from '../helpers/state';
 
 /**
@@ -44,5 +45,5 @@ test('Start opens a card front, then reveal shows the name, pin, and grades', as
     await expect(page.getByRole('button', { name: grade })).toBeVisible();
   }
   // The pin drops on reveal (its entrance-animation class replaces `opacity-0`).
-  await expect(page.getByText('📍')).toHaveClass(/animate-pin-drop/);
+  await expect(mapPin(page)).toHaveClass(/animate-pin-drop/);
 });

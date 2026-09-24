@@ -21,6 +21,10 @@ use dioxus::prelude::*;
 
 use crate::deck::SharedDeck;
 
+mod loupe;
+
+use loupe::LoupeOverlay;
+
 /// `viewBox` covering the whole equirectangular world: `min-x min-y width height`
 /// for x ∈ [-180, 180], y ∈ [-90, 90] (see module docs for the projection).
 pub const WORLD_VIEW_BOX: &str = "-180 -90 360 180";
@@ -74,6 +78,11 @@ const PIN_SIZE_FRACTION: f64 = 0.06;
 /// A single frame spans < 180°, so at most one wrap copy is ever on-screen; the
 /// other two sit outside the `viewBox` at no visible cost.
 const WRAP_COPIES: [(&str, f64); 3] = [("wrap-w", -360.0), ("wrap-main", 0.0), ("wrap-e", 360.0)];
+
+/// The DOM `id` of the wrap copy with `key`, so the loupe can `<use>` it.
+fn copy_id(key: &str) -> String {
+    format!("wm-{key}")
+}
 
 /// The regional-zoom framing for one Entity: a portrait `viewBox` plus a horizontal
 /// cos(lat) correction, both derived from the Entity's **framing** bbox — the
@@ -203,6 +212,16 @@ fn svg_num(v: f64) -> String {
     s
 }
 
+/// The reveal pin's `class`: a drop-in entrance animation when `shown`,
+/// `opacity-0` otherwise, so showing it never inserts a node (Dioxus #2274).
+const fn pin_class(shown: bool) -> &'static str {
+    if shown {
+        "[transform-box:fill-box] animate-pin-drop [filter:drop-shadow(0_1px_2px_#000a)]"
+    } else {
+        "opacity-0"
+    }
+}
+
 /// The group `transform` for one wrap copy at raw-longitude `shift`. A framed
 /// Card carries the cos-correction into every copy ([`Frame::transform_shifted`]);
 /// with no highlight the map is the whole world at natural scale, so a copy is a
@@ -239,6 +258,10 @@ fn wrap_transform(frame: Option<&Frame>, shift: f64) -> Option<String> {
 /// only its `class` toggles with `pin` — a drop-in entrance animation on reveal,
 /// `opacity-0` otherwise — so front⇄reveal never restructures the SVG children
 /// (Dioxus #2274).
+///
+/// An Entity too small to pick out at its frame also gets the
+/// [loupe](loupe::LoupeOverlay), on the front as well as the reveal; its pin then
+/// drops inside the loupe and the main-map one stays hidden.
 #[component]
 pub fn WorldMap(
     deck: SharedDeck,
@@ -251,6 +274,11 @@ pub fn WorldMap(
     let view_box = frame
         .as_ref()
         .map_or_else(|| WORLD_VIEW_BOX.to_string(), Frame::view_box);
+    let loupe = frame
+        .as_ref()
+        .zip(highlighted_card)
+        .map(|(f, card)| f.loupe(card.entity.bbox, card.entity.centroid));
+    let main_pin = pin && !loupe.as_ref().is_some_and(loupe::Loupe::active);
     let pin_marker = frame.as_ref().zip(highlighted_card).map(|(f, card)| {
         let [cx, cy] = card.entity.centroid;
         (
@@ -269,6 +297,7 @@ pub fn WorldMap(
             for (key, shift) in WRAP_COPIES {
                 g {
                     key: "{key}",
+                    id: copy_id(key),
                     transform: wrap_transform(frame.as_ref(), shift),
                     for card in deck.cards() {
                         path {
@@ -285,13 +314,12 @@ pub fn WorldMap(
                     y: "{py}",
                     "font-size": "{size}",
                     "text-anchor": "middle",
-                    class: if pin {
-                        "[transform-box:fill-box] animate-pin-drop [filter:drop-shadow(0_1px_2px_#000a)]"
-                    } else {
-                        "opacity-0"
-                    },
+                    class: pin_class(main_pin),
                     "📍"
                 }
+            }
+            if let Some(loupe) = loupe {
+                LoupeOverlay { loupe, pin }
             }
         }
     }

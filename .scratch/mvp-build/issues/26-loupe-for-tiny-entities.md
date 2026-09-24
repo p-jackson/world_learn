@@ -1,6 +1,6 @@
 # 26 — Loupe for tiny entities
 
-Status: ready-for-agent
+Status: done
 
 **What's wrong:** At its regional frame (≈ 21° floor from `CONTEXT_MARGIN_DEG`)
 a speck renders at a few points: Anguilla ≈ 3pt, St-Barthélemy ≈ 1.4pt,
@@ -60,12 +60,20 @@ inset (C — also exposes how crude NE 50m outlines are at full-screen zoom).
 
 ## Acceptance
 
-- AIA, MAF, SXM, BLM each identifiable in the loupe on the front; MAF/SXM
-  shared border visible.
-- Japan-sized entities unchanged (no loupe).
-- Unit test for the threshold function; e2e spec seeding a speck and asserting
-  the loupe is present (and absent for a large entity).
-- Gates in AGENTS.md pass, incl. the web target.
+- [x] AIA, MAF, SXM, BLM each identifiable in the loupe on the front; MAF/SXM
+      shared border visible — checked by screenshot at 390×844; the e2e spec
+      guards the `<use>` stroke that draws that border.
+- [x] Japan-sized entities unchanged (no loupe).
+- [x] Unit tests for the threshold (`src/map/loupe.rs`), plus the antimeridian
+      wrap-copy choice (synthetic ±200° specks, real-deck Wallis & Futuna, and
+      no real speck's window straddling a copy edge); e2e `loupe.spec.ts` seeds
+      AIA (loupe shown, pin in the lens) and JPN (no loupe, pin on the map).
+- [x] Gates in AGENTS.md pass, incl. the web target and the full e2e suite.
+
+Known limit: the loupe's size and placement are in `viewBox` units, so on a
+screen whose aspect differs from `VIEWPORT_ASPECT` (iPad, desktop web) the
+`meet` bands shift it in from the true top-right corner. `TOP_PT` assumes a
+≈ 59pt safe-area inset rather than reading `env(safe-area-inset-top)`.
 
 ## Comments
 

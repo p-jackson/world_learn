@@ -35,3 +35,9 @@ The full set of Cards derived from the Entity set.
 The Review's framing: the map viewport is the Entity's bounding box expanded by
 a padding factor, so immediate neighbours show as location cues — not the whole
 world, not an isolated silhouette.
+
+### Loupe
+
+A close-zoom magnifier on the Review map for an Entity too small to pick out at
+its Regional zoom (Anguilla, the two halves of Saint-Martin). Shown on the
+front, not only the reveal.

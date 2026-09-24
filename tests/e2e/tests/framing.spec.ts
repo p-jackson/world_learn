@@ -1,5 +1,6 @@
 import { test, expect } from '../helpers/fixtures';
 
+import { mapPin } from '../helpers/map';
 import { HIGHLIGHT_FILL, WORLD_VIEW_BOX, dueState, seed } from '../helpers/state';
 
 /**
@@ -52,7 +53,7 @@ test("Kiribati's frame and pin land in the Pacific, not off West Africa", async 
   expect(centreLon).toBeLessThan(210);
 
   await page.getByRole('button', { name: 'Tap to reveal' }).click();
-  const pin = page.getByText('📍');
+  const pin = mapPin(page);
   await expect(pin).toHaveClass(/animate-pin-drop/);
   await expect(pin).toBeInViewport();
 });
